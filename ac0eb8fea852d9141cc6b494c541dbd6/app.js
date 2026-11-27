@@ -364,6 +364,7 @@ async function buildText() {
   const gl = makeLabel('Grok Bot', epithet(primary), GROK.clone().setY(10.4), 7); labelFor.set(primary.k, gl); labels.push({ sp: gl, fixed: .95 });
   const hl = makeLabel('Hark', (H && H.oracle && H.oracle.epithet) || 'The Outside Oracle · ally beyond the walls', HARK_POS.clone().setY(9.4), 7.5, '#f6e3b0'); labels.push({ sp: hl, fixed: .95 });
   const ml = makeLabel('The Hall of Rest', `${D.memorials.length} retired & folded bots`, new THREE.Vector3(0, 3.3, 25.5), 5); labels.push({ sp: ml, near: 30 });
+  const bl = makeLabel('The Battle Map', "December's campaign", BATTLE_POS.clone().setY(11.4), 6.2, '#e6cf98'); labels.push({ sp: bl, fixed: .95 });
 }
 
 // ---------- Hall of Rest (memorial stones by the door) ----------
@@ -381,6 +382,41 @@ const memGroup = new THREE.Group(); scene.add(memGroup);
   const p = new THREE.Points(g, glowMat); p.frustumCulled = false; memGroup.add(p);
   const hit = new THREE.Mesh(new THREE.BoxGeometry(22, 3, 6), hits.material); hit.position.set(0, 1, 26.5); memGroup.add(hit); memGroup.userData.hit = hit;
 }
+
+// ---------- Battle Map portal (a door on the porch, left of the light bridge) ----------
+const BATTLE_URL = 'https://dojo-invoices.dojostudios.workers.dev/battle-map/';
+const BATTLE_POS = new THREE.Vector3(-11.5, 0, 41);
+const battle = new THREE.Group(); battle.position.copy(BATTLE_POS); battle.rotation.y = 0.38; scene.add(battle);
+{
+  const dais = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.4, .4, 24), darkStone); dais.position.y = .2; battle.add(dais);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(3.1, .06, 4, 48), additive(0xc9a96a, .85, null)); rim.rotation.x = Math.PI / 2; rim.position.y = .42; battle.add(rim);
+  const outer = new THREE.Shape();
+  outer.moveTo(-2.35, 0); outer.lineTo(-2.35, 6.4); outer.quadraticCurveTo(-2.15, 9.4, 0, 10.5); outer.quadraticCurveTo(2.15, 9.4, 2.35, 6.4); outer.lineTo(2.35, 0); outer.lineTo(-2.35, 0);
+  const inner = new THREE.Path();
+  inner.moveTo(-1.75, .15); inner.lineTo(-1.75, 6.2); inner.quadraticCurveTo(-1.6, 8.7, 0, 9.7); inner.quadraticCurveTo(1.6, 8.7, 1.75, 6.2); inner.lineTo(1.75, .15); inner.lineTo(-1.75, .15);
+  outer.holes.push(inner);
+  const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: .55, bevelEnabled: false }), stone); frame.position.set(0, 0, -.28); battle.add(frame);
+  const goldEdge = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: .08, bevelEnabled: false }), gold); goldEdge.position.set(0, 0, .22); battle.add(goldEdge);
+  const veilSh = new THREE.Shape();
+  veilSh.moveTo(-1.7, .2); veilSh.lineTo(-1.7, 6.2); veilSh.quadraticCurveTo(-1.55, 8.65, 0, 9.6); veilSh.quadraticCurveTo(1.55, 8.65, 1.7, 6.2); veilSh.lineTo(1.7, .2); veilSh.lineTo(-1.7, .2);
+  const veilGeo = new THREE.ShapeGeometry(veilSh, 12);
+  const uv = veilGeo.attributes.uv, pos = veilGeo.attributes.position;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i); if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) - minX) / (maxX - minX), (pos.getY(i) - minY) / (maxY - minY));
+  const veilMat = new THREE.ShaderMaterial({ uniforms: { time: glowMat.uniforms.time }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float time; varying vec2 vUv;
+      void main(){ vec2 p=vUv*2.-1.; float r=length(p);
+        float rings=abs(sin(r*11.-time*.85)); float grid=abs(sin(p.x*16.)*sin(p.y*11.+time*.28));
+        float pulse=.55+.45*sin(time*1.35); vec3 col=mix(vec3(.95,.78,.4),vec3(.25,.78,.82),smoothstep(.15,.85,r));
+        float a=(.18+rings*.38+grid*.1)*pulse*smoothstep(1.08,.5,r); gl_FragColor=vec4(col*a*1.7,1.); }` });
+  const veil = new THREE.Mesh(veilGeo, veilMat); veil.position.z = 0.02; battle.add(veil);
+}
+const battleGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xe6cf98, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }));
+battleGlow.position.set(0, 5.2, 0); battleGlow.scale.set(10, 14, 1); battle.add(battleGlow);
+const battleLight = new THREE.PointLight(0xe6c48a, 36, 16, 1.8); battleLight.position.set(0, 5, 1.2); battle.add(battleLight);
+const battleHit = new THREE.Mesh(new THREE.BoxGeometry(5.2, 11, 2.2), hits.material); battleHit.position.y = 5.4; battle.add(battleHit);
 
 // selection ring
 const selRing = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.15, 48).rotateX(-Math.PI / 2), additive(0xe6cf98, .95, null)); selRing.visible = false; scene.add(selRing);
@@ -475,6 +511,17 @@ function selectBot(b, fly = true) {
 function selectHark() { selected = 'hark'; openCard(harkCard()); const portrait = innerWidth < innerHeight;
   setGoal(sideOffset({ t: HARK_POS.clone().setY(portrait ? 1.5 : 4), r: portrait ? 24 : 19, th: .5, ph: 1.15 })); if (audioReady() && soundOn) bell(.75, .35); }
 function selectMemorial() { selected = 'mem'; openCard(memorialCard()); setGoal(sideOffset({ t: new THREE.Vector3(0, .5, 24), r: 16, th: Math.PI * .92, ph: 1.0 })); if (audioReady() && soundOn) bell(.6, .25); }
+function battleCard() {
+  return `<button class="x sc" data-close="card">Close</button>
+   <div class="top"><div class="sigil">${sigil('The Battle Map', '#c9a96a', '#7fe3ee')}</div>
+   <div><div class="nm title">The Battle Map</div><div class="ep">December 2026 · the campaign chart</div>
+   <div class="ai sc">A door on the porch · weekday work, Nov 30 to Dec 31</div></div></div>
+   <h4 class="sc">What hangs here</h4>
+   <p>The month's chart for the first five founding clients: the home valley, the rings, the week-by-week waves, and the running tally. It lives on its own page, just through this door.</p>
+   <div class="links"><a href="${BATTLE_URL}" target="_blank" rel="noopener"><i>✦</i> Open the Battle Map</a></div>`;
+}
+function selectBattle() { selected = 'battle'; openCard(battleCard()); const portrait = innerWidth < innerHeight;
+  setGoal(sideOffset({ t: BATTLE_POS.clone().setY(portrait ? 1.2 : 3.2), r: portrait ? 16 : 13, th: 0.15, ph: 1.12 })); if (audioReady() && soundOn) bell(.9, .28); }
 $('#hark').onclick = selectHark;
 document.addEventListener('click', e => {
   const k = e.target.closest('[data-k]'); if (k) { const b = byK[k.dataset.k]; if (b) { closePanel(); selectBot(b); } return; }
@@ -490,6 +537,7 @@ function renderRows(q = '') {
   if (m(primary)) html += `<h3 class="sc">The Dais</h3>` + row(primary);
   aisles.forEach(a => { const bs = a.bots.filter(m); if (bs.length) html += `<h3 class="sc">${ROMAN[a.i]} · ${esc(a.name)}</h3>` + bs.map(row).join(''); });
   if (!q || 'hark oracle outside'.includes(q)) html += `<h3 class="sc">Beyond the walls</h3><button class="row" id="rowHark">${sigil('Hark the Outside Oracle', '#f3dfa8', '#fff2cc')}<span class="tx"><span class="nm">Hark</span><br><span class="ep">The Outside Oracle · an outside AI ally</span></span></button>`;
+  if (!q || 'battle map campaign december front'.includes(q)) html += `<a class="row" id="rowBattle" href="${BATTLE_URL}" target="_blank" rel="noopener">${sigil('The Battle Map', '#c9a96a', '#7fe3ee')}<span class="tx"><span class="nm">The Battle Map</span><br><span class="ep">December's campaign · the first five founding clients</span></span></a>`;
   const mems = D.memorials.filter(x => !q || x.name.toLowerCase().includes(q));
   if (mems.length) html += `<h3 class="sc">The Hall of Rest</h3>` + mems.map(x => `<div class="mem"><b>${esc(x.name)}</b>${esc(x.note)}</div>`).join('');
   rows.innerHTML = html || '<p class="mem">No bot by that name.</p>';
@@ -536,7 +584,7 @@ let lastTap = 0;
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function pick(x, y) {
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-  const hitsAll = ray.intersectObjects([hits, grokHit, harkHit, memGroup.userData.hit, ...banners], false);
+  const hitsAll = ray.intersectObjects([hits, grokHit, harkHit, memGroup.userData.hit, battleHit, ...banners], false);
   const now = performance.now();
   if (!hitsAll.length) { if (now - lastTap < 350) home(); else if (card.classList.contains('open')) closeCard(); lastTap = now; return; }
   const h = hitsAll[0];
@@ -544,6 +592,7 @@ function pick(x, y) {
   else if (h.object === grokHit) selectBot(primary);
   else if (h.object === harkHit) selectHark();
   else if (h.object === memGroup.userData.hit) selectMemorial();
+  else if (h.object === battleHit) selectBattle();
   else if (h.object.userData.aisle) focusAisle(h.object.userData.aisle);
 }
 
@@ -564,6 +613,7 @@ function deepLink() {
   const h = location.hash; if (h === '#roll') openPanel();
   else if (h.startsWith('#bot=') && byK[h.slice(5)]) selectBot(byK[h.slice(5)]);
   else if (h === '#hark') selectHark();
+  else if (h === '#battle') selectBattle();
 }
 
 // ---------- loop ----------
@@ -581,6 +631,7 @@ function frame() {
   grokGlow.material.opacity = .75 + Math.sin(t * 1.3) * .15;
   oShell.rotation.y = t * .25; oShell.rotation.x = t * .1; oRings.forEach((r, i) => { r.rotation.x += dt * (.3 + i * .15); r.rotation.y += dt * (.2 - i * .1); });
   oracle.position.y = 4.6 + Math.sin(t * .7) * .25; oGlow.material.opacity = .8 + Math.sin(t * 1.7) * .15;
+  battleGlow.material.opacity = .7 + Math.sin(t * 1.45) * .18; battleLight.intensity = 30 + Math.sin(t * 1.3) * 10;
   roseHalo.material.opacity = .45 + Math.sin(t * .3) * .08;
   banners.forEach((b, i) => { b.rotation.z = Math.sin(t * .6 + i) * .02; });
   if (selRing.visible) { selRing.rotation.y = t * .6; selRing.scale.setScalar(1 + Math.sin(t * 3) * .05); }
@@ -622,6 +673,7 @@ function noGL() {
   const p = document.getElementById('list'); p.classList.add('open'); p.querySelector('[data-close]').style.display = 'none';
   const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let h = '<p class="mem">This phone could not light the 3D cathedral, so here is the Roll.</p>';
+  h += '<p class="mem"><a href="https://dojo-invoices.dojostudios.workers.dev/battle-map/" target="_blank" rel="noopener" style="color:#c9a96a">The Battle Map · December campaign</a></p>';
   for (const a of window.CATHEDRAL.aisles) { h += `<h3 class="sc">${e(a)}</h3>`; for (const b of window.CATHEDRAL.bots.filter(b => b.aisle === a)) h += `<div class="row"><span class="tx"><span class="nm">${e(b.name)}</span><br><span class="ep">${e(b.epithet)} · ${e(b.role)}</span></span></div>`; }
   document.getElementById('rows').innerHTML = h;
 }
