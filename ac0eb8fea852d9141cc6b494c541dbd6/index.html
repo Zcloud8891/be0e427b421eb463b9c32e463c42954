@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="googlebot" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#050707">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>The Bot Cathedral</title>
+<link rel="preload" href="fonts/CormorantGaramond-Italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/SourceSans3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="cathedral.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<canvas id="gl" aria-label="The Bot Cathedral: Jeremy's bots as pedestals in a 3D cathedral"></canvas>
+<div id="vignette"></div>
+
+<header id="hud" class="hidden">
+  <div class="hl"><h1 class="title">The Bot Cathedral</h1><div class="sc" id="stats"></div></div>
+  <button id="snd" class="iconbtn" aria-label="Sound" title="Choir and bells"><svg viewBox="0 0 24 24"><path d="M12 3c-3 0-5 2.4-5 5.5V13l-2 3h14l-2-3V8.5C17 5.4 15 3 12 3zm-2 14a2 2 0 0 0 4 0"/></svg><span class="sc" id="sndlbl">Sound off</span></button>
+</header>
+<div id="stream" class="sc hidden"></div>
+
+<nav id="dock" class="hidden">
+  <div id="chips"></div>
+  <div class="dockrow">
+    <button id="home" class="pill sc">Nave</button>
+    <button id="openList" class="pill sc">Roll of bots</button>
+    <button id="hark" class="pill sc oracle">Hark ✦</button>
+  </div>
+</nav>
+
+<section id="card" class="sheet" aria-live="polite"></section>
+
+<section id="list" class="panel">
+  <div class="phead"><h2 class="title">The Roll</h2><button class="x sc" data-close="list">Close</button></div>
+  <input id="q" type="search" placeholder="Search a bot, role or epithet" autocomplete="off">
+  <div id="rows"></div>
+</section>
+
+<div id="splash">
+  <div class="sinner">
+    <div class="sc kicker">A living map of every bot in the house</div>
+    <h1 class="title">The Bot Cathedral</h1>
+    <div class="rule"></div>
+    <p id="sline" class="sc"></p>
+    <button id="enterSound" class="enter sc">Enter with choir &amp; bells</button>
+    <button id="enterQuiet" class="enter quiet sc">Enter in silence</button>
+    <p class="hint">Drag to look · pinch to draw near · tap a pedestal for its lore</p>
+  </div>
+</div>
+<div id="skip" class="sc hidden">Tap to skip</div>
+<noscript><p style="padding:24px">The cathedral needs JavaScript.</p></noscript>
+<script src="data.js"></script>
+<script src="hark.js"></script>
+<script type="module" src="app.js"></script>
+</body></html>
