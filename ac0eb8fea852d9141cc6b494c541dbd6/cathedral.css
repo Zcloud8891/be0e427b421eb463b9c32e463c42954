@@ -116,6 +116,7 @@ a.row{text-decoration:none;color:inherit;}
   .dockrow{flex:0 0 auto;padding:0;margin:0;gap:6px;}
   .pill{flex:0 0 auto;padding:8px 10px;font-size:13px;}
   .battle-banner{flex:0 0 auto;margin:0;padding:8px 10px;font-size:12.5px;white-space:nowrap;}
+  .battle-extra{display:none;}
   .chip{font-size:12.5px;padding:7px 11px 12px;}
   #stream{bottom:calc(var(--sab) + 62px);}
   .sheet{left:auto;right:max(10px,env(safe-area-inset-right));width:380px;max-height:88vh;bottom:8px;}
